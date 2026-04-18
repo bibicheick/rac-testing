@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RAC-TesTing — AI-Powered Security Assessment</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --black: #020408;
+  --deep: #05080f;
+  --panel: #070d18;
+  --border: #0d2035;
+  --cyan: #00ffe1;
+  --cyan-dim: #00ffe180;
+  --cyan-faint: #00ffe115;
+  --magenta: #ff2d78;
+  --mag-dim: #ff2d7880;
+  --gold: #ffd060;
+  --gold-dim: #ffd06060;
+  --white: #e8f4ff;
+  --muted: #4a6a8a;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-display: 'Orbitron', sans-serif;
+  --font-body: 'Rajdhani', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* ── CUSTOM CURSOR ── */
+.cursor {
+  position: fixed;
+  width: 16px; height: 16px;
+  border: 2px solid var(--cyan);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10000;
+  transition: transform 0.1s, opacity 0.2s;
+  mix-blend-mode: screen;
+}
+.cursor-dot {
+  position: fixed;
+  width: 4px; height: 4px;
+  background: var(--cyan);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 10001;
+}
+
+/* ── MATRIX CANVAS ── */
+#matrix-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  opacity: 0.04;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* ── SCAN LINE OVERLAY ── */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,255,225,0.015) 2px,
+    rgba(0,255,225,0.015) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ── NOISE OVERLAY ── */
+body::after {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.3;
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* ── NAVBAR ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 60px;
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(20px);
+  background: rgba(2,4,8,0.8);
+}
+
+.nav-logo {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+}
+.nav-logo .rac { color: var(--cyan); }
+.nav-logo .test { color: var(--magenta); }
+.nav-logo .ing { color: var(--gold); }
+
+.nav-links {
+  display: flex;
+  gap: 40px;
+  list-style: none;
+}
+.nav-links a {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-decoration: none;
+  letter-spacing: 0.1em;
+  transition: color 0.2s;
+}
+.nav-links a:hover { color: var(--cyan); }
+
+.nav-cta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 10px 24px;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+  background: var(--cyan-faint);
+  text-decoration: none;
+  letter-spacing: 0.1em;
+  transition: all 0.2s;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+.nav-cta:hover {
+  background: var(--cyan);
+  color: var(--black);
+}
+
+/* ── HERO ── */
+#hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 120px 40px 80px;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 50%, black 20%, transparent 80%);
+  opacity: 0.4;
+}
+
+.hero-glow {
+  position: absolute;
+  width: 600px; height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,255,225,0.08) 0%, transparent 70%);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+  border: 1px solid var(--border);
+  padding: 8px 20px;
+  margin-bottom: 40px;
+  background: var(--cyan-faint);
+}
+.status-dot {
+  width: 6px; height: 6px;
+  background: var(--cyan);
+  border-radius: 50%;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 10vw, 8rem);
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  margin-bottom: 10px;
+  position: relative;
+}
+.hero-title .rac { color: var(--white); }
+.hero-title .dash { color: var(--muted); font-weight: 400; }
+.hero-title .tes { color: var(--cyan); position: relative; }
+.hero-title .cap-t { color: var(--magenta); }
+.hero-title .ing2 {
+  color: var(--gold);
+  display: block;
+  font-size: 0.65em;
+  letter-spacing: 0.3em;
+  margin-top: 4px;
+}
+
+/* Glitch effect */
+.glitch { position: relative; }
+.glitch::before, .glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+}
+.glitch::before {
+  color: var(--magenta);
+  clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+  animation: glitch-1 4s infinite;
+  opacity: 0.7;
+}
+.glitch::after {
+  color: var(--cyan);
+  clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+  animation: glitch-2 4s infinite;
+  opacity: 0.7;
+}
+@keyframes glitch-1 {
+  0%, 90%, 100% { transform: none; opacity: 0; }
+  92% { transform: translateX(-4px) skewX(-2deg); opacity: 0.7; }
+  94% { transform: translateX(4px) skewX(2deg); opacity: 0; }
+  96% { transform: translateX(-2px); opacity: 0.7; }
+  98% { transform: none; opacity: 0; }
+}
+@keyframes glitch-2 {
+  0%, 91%, 100% { transform: none; opacity: 0; }
+  93% { transform: translateX(4px) skewX(2deg); opacity: 0.7; }
+  95% { transform: translateX(-4px); opacity: 0; }
+  97% { transform: translateX(2px); opacity: 0.7; }
+  99% { transform: none; opacity: 0; }
+}
+
+.hero-sub {
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  font-weight: 300;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin: 24px 0 50px;
+}
+.hero-sub span { color: var(--white); font-weight: 600; }
+
+.hero-btns {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  padding: 16px 40px;
+  background: var(--cyan);
+  color: var(--black);
+  border: none;
+  cursor: none;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-primary:hover {
+  background: var(--white);
+  transform: translateY(-2px);
+  box-shadow: 0 0 40px var(--cyan-dim);
+}
+
+.btn-secondary {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  padding: 15px 40px;
+  border: 1px solid var(--muted);
+  color: var(--white);
+  background: transparent;
+  cursor: none;
+  letter-spacing: 0.1em;
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+  transition: all 0.2s;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-secondary:hover {
+  border-color: var(--magenta);
+  color: var(--magenta);
+  box-shadow: 0 0 30px var(--mag-dim);
+}
+
+/* Terminal typing */
+.hero-terminal {
+  margin-top: 60px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  background: rgba(0,255,225,0.03);
+  border: 1px solid var(--border);
+  padding: 16px 28px;
+  border-left: 3px solid var(--cyan);
+  text-align: left;
+  width: 100%;
+  max-width: 560px;
+  position: relative;
+}
+.hero-terminal .prompt { color: var(--cyan); }
+.hero-terminal .output { color: var(--gold); }
+.hero-terminal .pass { color: #00ff88; }
+.hero-terminal .crit { color: var(--magenta); }
+.typing-cursor {
+  display: inline-block;
+  width: 8px; height: 14px;
+  background: var(--cyan);
+  animation: blink 1s infinite;
+  vertical-align: middle;
+}
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+/* Hero scroll indicator */
+.scroll-indicator {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  animation: float 3s ease-in-out infinite;
+}
+@keyframes float {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50% { transform: translateX(-50%) translateY(-8px); }
+}
+.scroll-arrow {
+  width: 20px; height: 20px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+}
+
+/* ── STATS STRIP ── */
+.stats-strip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.stat-item {
+  padding: 40px 20px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+.stat-item:last-child { border-right: none; }
+.stat-item:hover { background: var(--cyan-faint); }
+.stat-item:hover .stat-num { text-shadow: 0 0 30px var(--cyan); }
+.stat-num {
+  font-family: var(--font-display);
+  font-size: 2.8rem;
+  font-weight: 900;
+  color: var(--cyan);
+  line-height: 1;
+  transition: text-shadow 0.3s;
+}
+.stat-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  margin-top: 8px;
+  text-transform: uppercase;
+}
+
+/* ── SECTION STYLES ── */
+section {
+  position: relative;
+  z-index: 1;
+  padding: 100px 60px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--cyan);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+  max-width: 100px;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-bottom: 20px;
+}
+.section-desc {
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  color: var(--muted);
+  font-weight: 300;
+  line-height: 1.7;
+  max-width: 560px;
+}
+
+/* ── MODULES GRID ── */
+.modules-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: 60px;
+}
+
+.module-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 32px 28px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+  cursor: none;
+}
+.module-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 3px; height: 100%;
+  background: var(--cyan);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.3s;
+}
+.module-card:hover {
+  border-color: rgba(0,255,225,0.3);
+  background: rgba(0,255,225,0.03);
+  transform: translateY(-2px);
+}
+.module-card:hover::before { transform: scaleY(1); }
+.module-card:hover .module-num { color: var(--cyan); }
+.module-card:nth-child(3n+2)::before { background: var(--magenta); }
+.module-card:nth-child(3n+2):hover { border-color: rgba(255,45,120,0.3); }
+.module-card:nth-child(3n+2):hover .module-num { color: var(--magenta); }
+.module-card:nth-child(3n)::before { background: var(--gold); }
+.module-card:nth-child(3n):hover { border-color: rgba(255,208,96,0.3); }
+.module-card:nth-child(3n):hover .module-num { color: var(--gold); }
+
+.module-num {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.2em;
+  margin-bottom: 14px;
+  transition: color 0.3s;
+}
+.module-name {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--white);
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+  line-height: 1.3;
+}
+.module-desc {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 300;
+  line-height: 1.5;
+}
+.module-tags {
+  margin-top: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  letter-spacing: 0.1em;
+}
+
+/* ── HOW IT WORKS ── */
+.how-wrapper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+  margin-top: 60px;
+}
+
+.steps-list { display: flex; flex-direction: column; gap: 0; }
+.step {
+  display: flex;
+  gap: 24px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  transition: all 0.3s;
+}
+.step:first-child { border-top: 1px solid var(--border); }
+.step:hover { padding-left: 12px; }
+.step-num {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 900;
+  color: var(--border);
+  line-height: 1;
+  min-width: 48px;
+  transition: color 0.3s;
+}
+.step:hover .step-num { color: var(--cyan); }
+.step-content {}
+.step-title {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--white);
+  margin-bottom: 6px;
+  letter-spacing: 0.05em;
+}
+.step-desc {
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  color: var(--muted);
+  font-weight: 300;
+  line-height: 1.6;
+}
+
+/* Scan demo terminal */
+.scan-terminal {
+  background: var(--deep);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.8;
+  overflow: hidden;
+  position: relative;
+}
+.term-titlebar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+.term-dot { width: 10px; height: 10px; border-radius: 50%; }
+.term-dot.red { background: #ff5f57; }
+.term-dot.yellow { background: #febc2e; }
+.term-dot.green { background: #28c840; }
+.term-title {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+}
+.term-body { padding: 20px; }
+.t-muted { color: var(--muted); }
+.t-cyan { color: var(--cyan); }
+.t-green { color: #00ff88; }
+.t-red { color: var(--magenta); }
+.t-gold { color: var(--gold); }
+.t-white { color: var(--white); }
+.t-label {
+  display: inline-block;
+  padding: 1px 8px;
+  font-size: 0.6rem;
+  margin-left: 8px;
+  font-weight: 700;
+}
+.l-pass { background: #00ff8820; color: #00ff88; border: 1px solid #00ff8840; }
+.l-crit { background: #ff2d7820; color: var(--magenta); border: 1px solid var(--mag-dim); }
+.l-warn { background: #ffd06020; color: var(--gold); border: 1px solid var(--gold-dim); }
+.l-high { background: #ff8c0020; color: #ff8c00; border: 1px solid #ff8c0040; }
+
+/* ── PRICING ── */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+  margin-top: 60px;
+}
+
+.price-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 48px 36px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s;
+}
+.price-card.featured {
+  border-color: var(--cyan);
+  background: rgba(0,255,225,0.03);
+}
+.price-card.featured::before {
+  content: 'MOST POPULAR';
+  position: absolute;
+  top: 0; right: 0;
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.2em;
+  background: var(--cyan);
+  color: var(--black);
+  padding: 6px 14px;
+}
+.price-card:hover { transform: translateY(-4px); }
+.price-card.featured:hover { box-shadow: 0 20px 60px rgba(0,255,225,0.1); }
+
+.price-tier {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+  margin-bottom: 20px;
+  text-transform: uppercase;
+}
+.price-amount {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 900;
+  color: var(--white);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.price-amount span { font-size: 1.2rem; color: var(--muted); font-weight: 400; }
+.price-cycle {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 36px;
+  padding-bottom: 36px;
+  border-bottom: 1px solid var(--border);
+}
+.price-features { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.price-features li {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--muted);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.price-features li::before {
+  content: '›';
+  color: var(--cyan);
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.price-features .highlight {
+  color: var(--white);
+  font-weight: 600;
+}
+.price-btn {
+  display: block;
+  margin-top: 40px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  padding: 14px;
+  text-align: center;
+  letter-spacing: 0.15em;
+  text-decoration: none;
+  transition: all 0.2s;
+  cursor: none;
+}
+.price-card.featured .price-btn {
+  background: var(--cyan);
+  color: var(--black);
+  clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+}
+.price-card.featured .price-btn:hover {
+  background: var(--white);
+}
+.price-card:not(.featured) .price-btn {
+  border: 1px solid var(--muted);
+  color: var(--white);
+  clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+}
+.price-card:not(.featured) .price-btn:hover {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+
+/* ── CTA ── */
+.cta-section {
+  position: relative;
+  z-index: 1;
+  padding: 120px 60px;
+  text-align: center;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+}
+.cta-section::before {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 800px; height: 400px;
+  background: radial-gradient(ellipse, rgba(0,255,225,0.05) 0%, transparent 70%);
+  pointer-events: none;
+}
+.cta-section .section-title { font-size: clamp(2rem, 5vw, 3.5rem); }
+.cta-sub {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  color: var(--muted);
+  margin: 20px auto 50px;
+  max-width: 500px;
+  line-height: 1.7;
+}
+
+/* ── FOOTER ── */
+footer {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid var(--border);
+  padding: 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+.footer-brand {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  color: var(--muted);
+}
+.footer-brand .rac { color: var(--cyan); }
+.footer-brand .test { color: var(--magenta); }
+.footer-brand .ing { color: var(--gold); }
+
+.footer-powered {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: var(--muted);
+  letter-spacing: 0.15em;
+}
+.footer-powered::before,
+.footer-powered::after {
+  content: '';
+  width: 40px; height: 1px;
+  background: var(--border);
+}
+.rac-logo {
+  color: var(--gold);
+  font-weight: 700;
+}
+.footer-copy {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: #1e3050;
+  letter-spacing: 0.1em;
+}
+
+/* ── REVEAL ANIMATIONS ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.6s, transform 0.6s;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  nav { padding: 16px 24px; }
+  .nav-links { display: none; }
+  section { padding: 60px 24px; }
+  .modules-grid { grid-template-columns: 1fr 1fr; }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .how-wrapper { grid-template-columns: 1fr; }
+  .stats-strip { grid-template-columns: repeat(2, 1fr); }
+  .cta-section { padding: 80px 24px; }
+  footer { padding: 40px 24px; }
+}
+@media (max-width: 600px) {
+  .modules-grid { grid-template-columns: 1fr; }
+  .stats-strip { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-dot" id="cursor-dot"></div>
+<canvas id="matrix-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <span class="rac">RAC</span><span style="color:var(--muted)">-</span><span class="test">TesT</span><span class="ing">ing</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#modules">MODULES</a></li>
+    <li><a href="#howitworks">HOW IT WORKS</a></li>
+    <li><a href="#pricing">PRICING</a></li>
+    <li><a href="#about">ABOUT</a></li>
+  </ul>
+  <a href="#pricing" class="nav-cta">START SCAN</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero" style="max-width:100%;padding:120px 60px 80px;">
+  <div class="hero-grid"></div>
+  <div class="hero-glow"></div>
+
+  <div class="status-bar">
+    <span class="status-dot"></span>
+    SYSTEM ONLINE · AI ENGINE ACTIVE · 11 MODULES LOADED
+  </div>
+
+  <h1 class="hero-title glitch" data-text="RAC-TesTing">
+    <span class="rac">RAC</span><span class="dash">-</span><span class="tes">Tes</span><span class="cap-t">T</span><span class="tes">ing</span>
+    <span class="ing2">AI SECURITY ASSESSMENT</span>
+  </h1>
+
+  <p class="hero-sub">
+    <span>Penetration Testing</span> · Redefined by Intelligence
+  </p>
+
+  <div class="hero-btns">
+    <a href="#pricing" class="btn-primary">INITIATE SCAN</a>
+    <a href="#modules" class="btn-secondary">VIEW MODULES</a>
+  </div>
+
+  <div class="hero-terminal">
+    <div><span class="prompt">$</span> <span style="color:var(--white)">rac-testing</span> <span style="color:var(--gold)">--target</span> app.yourcompany.com <span style="color:var(--gold)">--profile</span> fastapi</div>
+    <div class="t-muted">────────────────────────────────────────</div>
+    <div><span class="t-cyan">[ SCAN INITIATED ]</span> · Loading 11 test modules...</div>
+    <div><span class="t-green">[ 01/11 ]</span> Authentication Security <span class="t-label l-pass">PASS</span></div>
+    <div><span class="t-gold">[ 02/11 ]</span> JWT Configuration <span class="t-label l-warn">WARN · HS256 weak</span></div>
+    <div><span class="t-red">[ 03/11 ]</span> SQL Injection Surface <span class="t-label l-crit">CRITICAL · raw query found</span></div>
+    <div class="t-muted">[ 04–11 ] Analyzing... <span class="typing-cursor"></span></div>
+    <div style="margin-top:8px;"><span class="t-cyan">Score: </span><span style="color:var(--magenta);font-weight:700;">62 / 100</span> · <span class="t-muted">3 remediations generated</span></div>
+  </div>
+
+  <div class="scroll-indicator">
+    <span>SCROLL</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<div class="stats-strip">
+  <div class="stat-item reveal">
+    <div class="stat-num" data-count="11">11</div>
+    <div class="stat-label">Test Modules</div>
+  </div>
+  <div class="stat-item reveal">
+    <div class="stat-num" data-count="6">6</div>
+    <div class="stat-label">Compliance Frameworks</div>
+  </div>
+  <div class="stat-item reveal">
+    <div class="stat-num">AI</div>
+    <div class="stat-label">Claude-Powered Reasoning</div>
+  </div>
+  <div class="stat-item reveal">
+    <div class="stat-num">0</div>
+    <div class="stat-label">Agent Install Required</div>
+  </div>
+</div>
+
+<!-- MODULES -->
+<section id="modules">
+  <div class="reveal">
+    <div class="section-label">// 01 TEST MODULES</div>
+    <h2 class="section-title">11 Attack Vectors.<br/><span style="color:var(--cyan)">Zero Guesswork.</span></h2>
+    <p class="section-desc">Every module uses Claude's AI reasoning engine to analyze your specific stack — not generic CVE databases. You get developer-grade code-level fixes, not a list of alerts to triage.</p>
+  </div>
+  <div class="modules-grid">
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 01</div>
+      <div class="module-name">AUTHENTICATION SECURITY</div>
+      <div class="module-desc">Credential policies, brute-force protection, lockout logic, multi-factor enforcement gaps.</div>
+      <div class="module-tags"><span class="tag">SOC 2 CC6.1</span><span class="tag">NIST 800-63B</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 02</div>
+      <div class="module-name">JWT SECURITY</div>
+      <div class="module-desc">Algorithm confusion attacks, key strength, expiry validation, token storage misconfigurations.</div>
+      <div class="module-tags"><span class="tag">SOC 2 CC6.3</span><span class="tag">RFC 8725</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 03</div>
+      <div class="module-name">SQL INJECTION</div>
+      <div class="module-desc">Raw query detection, ORM bypass patterns, second-order injection surface mapping in your codebase.</div>
+      <div class="module-tags"><span class="tag">OWASP A03</span><span class="tag">PCI-DSS 6.3</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 04</div>
+      <div class="module-name">XSS / CSRF VECTORS</div>
+      <div class="module-desc">Reflected and stored XSS surfaces, CSRF token validation, SameSite cookie enforcement.</div>
+      <div class="module-tags"><span class="tag">OWASP A03</span><span class="tag">OWASP A07</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 05</div>
+      <div class="module-name">RBAC / AUTHORIZATION</div>
+      <div class="module-desc">Privilege escalation paths, horizontal access violations, role boundary enforcement analysis.</div>
+      <div class="module-tags"><span class="tag">SOC 2 CC6.3</span><span class="tag">FedRAMP AC-2</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 06</div>
+      <div class="module-name">API SECURITY</div>
+      <div class="module-desc">OWASP API Top 10 coverage — BOLA, BFLA, mass assignment, excessive data exposure.</div>
+      <div class="module-tags"><span class="tag">OWASP API</span><span class="tag">CWE-284</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 07</div>
+      <div class="module-name">DATA PRIVACY (FERPA)</div>
+      <div class="module-desc">Student/user PII exposure paths, consent gaps, data retention policy enforcement.</div>
+      <div class="module-tags"><span class="tag">FERPA 99.30</span><span class="tag">COPPA</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 08</div>
+      <div class="module-name">SECURITY HEADERS</div>
+      <div class="module-desc">CSP, HSTS, X-Frame-Options, Referrer-Policy — full header audit with safe configurations.</div>
+      <div class="module-tags"><span class="tag">OWASP A05</span><span class="tag">CWE-693</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 09</div>
+      <div class="module-name">SESSION MANAGEMENT</div>
+      <div class="module-desc">Session fixation, timeout logic, concurrent session controls, invalidation on logout.</div>
+      <div class="module-tags"><span class="tag">NIST 800-63B</span><span class="tag">ASVS L2</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 10</div>
+      <div class="module-name">ENCRYPTION / TLS</div>
+      <div class="module-desc">In-transit and at-rest encryption coverage, cipher suite weakness, certificate pinning gaps.</div>
+      <div class="module-tags"><span class="tag">SOC 2 CC6.7</span><span class="tag">HIPAA 164.312</span></div>
+    </div>
+    <div class="module-card reveal">
+      <div class="module-num">MODULE / 11</div>
+      <div class="module-name">COMPLIANCE AUDIT</div>
+      <div class="module-desc">Custom framework mapping — RFP requirements, SOC 2, FedRAMP, CMMC 2.0 control verification.</div>
+      <div class="module-tags"><span class="tag">SOC 2</span><span class="tag">FedRAMP</span><span class="tag">CMMC</span></div>
+    </div>
+    <div class="module-card reveal" style="background:rgba(0,255,225,0.02);border-style:dashed;display:flex;align-items:center;justify-content:center;text-align:center;">
+      <div>
+        <div style="font-family:var(--font-display);font-size:2rem;color:var(--border);">+7</div>
+        <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--muted);letter-spacing:0.15em;margin-top:8px;">MODULES COMING<br/>IN V2 · 2026</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="howitworks" style="background:var(--deep);max-width:100%;padding:100px 60px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+  <div style="max-width:1280px;margin:0 auto;">
+    <div class="reveal">
+      <div class="section-label">// 02 PROCESS</div>
+      <h2 class="section-title">From Profile to<br/><span style="color:var(--magenta)">Remediation.</span></h2>
+    </div>
+    <div class="how-wrapper">
+      <div class="steps-list">
+        <div class="step reveal">
+          <div class="step-num">01</div>
+          <div class="step-content">
+            <div class="step-title">Build Your Target Profile</div>
+            <div class="step-desc">Tell RAC-TesTing your stack: framework, database, cloud provider, auth method, compliance scope. The AI generates a context-specific system prompt — no generic rules.</div>
+          </div>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">02</div>
+          <div class="step-content">
+            <div class="step-title">Run the Assessment</div>
+            <div class="step-desc">11 modules execute in sequence. Claude reasons about your specific architecture — not just known CVE patterns. Live severity scoring updates as findings come in.</div>
+          </div>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">03</div>
+          <div class="step-content">
+            <div class="step-title">Receive Developer-Grade Fixes</div>
+            <div class="step-desc">Every finding includes the exact code to fix it — in your language, your framework. FastAPI, Django, Node, Rails. No abstract recommendations.</div>
+          </div>
+        </div>
+        <div class="step reveal">
+          <div class="step-num">04</div>
+          <div class="step-content">
+            <div class="step-title">Export Compliance Evidence</div>
+            <div class="step-desc">Generate audit-ready PDF reports mapped to SOC 2, HIPAA, FERPA, FedRAMP, or CMMC 2.0. Share with auditors, clients, or procurement officers.</div>
+          </div>
+        </div>
+      </div>
+      <div class="scan-terminal reveal">
+        <div class="term-titlebar">
+          <span class="term-dot red"></span>
+          <span class="term-dot yellow"></span>
+          <span class="term-dot green"></span>
+          <span class="term-title">rac-testing · LIVE SCAN OUTPUT</span>
+        </div>
+        <div class="term-body">
+          <div class="t-muted">Profile: FastAPI + PostgreSQL + AWS · SOC 2</div>
+          <div class="t-muted">─────────────────────────────────</div>
+          <div><span class="t-cyan">SCANNING</span> <span class="t-white">Authentication Security...</span></div>
+          <div class="t-muted" style="padding-left:12px;">› Checking password policy enforcement</div>
+          <div class="t-muted" style="padding-left:12px;">› Analyzing lockout thresholds</div>
+          <div><span class="t-green">✓ AUTH</span><span class="t-label l-pass">PASS</span> <span class="t-muted">Score +12</span></div>
+          <br/>
+          <div><span class="t-cyan">SCANNING</span> <span class="t-white">JWT Configuration...</span></div>
+          <div class="t-muted" style="padding-left:12px;">› Detecting signing algorithm</div>
+          <div class="t-muted" style="padding-left:12px;">› Checking key entropy</div>
+          <div><span class="t-gold">⚠ JWT</span><span class="t-label l-warn">MEDIUM</span> <span class="t-muted">HS256 detected</span></div>
+          <div style="padding-left:12px;color:var(--gold);font-size:0.68rem;">Remediation: Switch to RS256 asymmetric signing</div>
+          <div style="padding-left:12px;color:var(--muted);font-size:0.68rem;">jwt = PyJWT.encode(payload, private_key, algorithm="RS256")</div>
+          <br/>
+          <div><span class="t-cyan">SCANNING</span> <span class="t-white">SQL Injection Surface...</span></div>
+          <div><span class="t-red">✗ SQL</span><span class="t-label l-crit">CRITICAL</span> <span class="t-muted">raw f-string query</span></div>
+          <div style="padding-left:12px;color:var(--magenta);font-size:0.68rem;">Line 47: cursor.execute(f"SELECT * FROM users WHERE id={user_id}")</div>
+          <div style="padding-left:12px;color:var(--muted);font-size:0.68rem;">Fix: cursor.execute("SELECT * FROM users WHERE id=%s", (user_id,))</div>
+          <br/>
+          <div class="t-muted">─────────────────────────────────</div>
+          <div><span class="t-cyan">FINAL SCORE: </span><span style="color:var(--magenta);font-weight:700;font-size:1.1em;">68/100</span> · <span class="t-muted">Report ready</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="reveal">
+    <div class="section-label">// 03 PRICING</div>
+    <h2 class="section-title">Security That <span style="color:var(--gold)">Scales.</span></h2>
+    <p class="section-desc">A full year of RAC-TesTing costs less than a single traditional pen test. No agents. No installation. No DevOps overhead.</p>
+  </div>
+  <div class="pricing-grid">
+    <div class="price-card reveal">
+      <div class="price-tier">// STARTER</div>
+      <div class="price-amount"><span>$</span>99</div>
+      <div class="price-cycle">per organization / month</div>
+      <ul class="price-features">
+        <li><span class="highlight">3 scan sessions</span> per month</li>
+        <li>8 core test modules</li>
+        <li>Stack-aware AI analysis</li>
+        <li>PDF report export</li>
+        <li>1 target profile</li>
+        <li>SOC 2 compliance module</li>
+      </ul>
+      <a href="#" class="price-btn">GET STARTED</a>
+    </div>
+    <div class="price-card featured reveal">
+      <div class="price-tier">// PROFESSIONAL</div>
+      <div class="price-amount"><span>$</span>299</div>
+      <div class="price-cycle">per organization / month</div>
+      <ul class="price-features">
+        <li><span class="highlight">Unlimited scan sessions</span></li>
+        <li><span class="highlight">All 11 modules</span> + compliance layer</li>
+        <li>SOC 2, HIPAA, FERPA, FedRAMP</li>
+        <li>5 target profiles</li>
+        <li>Scan history + score trending</li>
+        <li>Team access (5 users)</li>
+        <li>Auditor evidence packages</li>
+      </ul>
+      <a href="#" class="price-btn">START FREE TRIAL</a>
+    </div>
+    <div class="price-card reveal">
+      <div class="price-tier">// ENTERPRISE</div>
+      <div class="price-amount"><span>$</span>599</div>
+      <div class="price-cycle">per organization / month</div>
+      <ul class="price-features">
+        <li><span class="highlight">All Professional features</span></li>
+        <li>Unlimited profiles + users</li>
+        <li>CMMC 2.0 + PCI-DSS modules</li>
+        <li>Custom compliance frameworks</li>
+        <li>White-label PDF reports</li>
+        <li>CI/CD API integration</li>
+        <li>Priority onboarding support</li>
+      </ul>
+      <a href="#" class="price-btn">CONTACT SALES</a>
+    </div>
+  </div>
+  <p style="font-family:var(--font-mono);font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-align:center;margin-top:32px;">
+    PER-SCAN AVAILABLE · $49 / SESSION · NO SUBSCRIPTION REQUIRED
+  </p>
+</section>
+
+<!-- CTA -->
+<div class="cta-section">
+  <div class="section-label" style="justify-content:center;">// READY TO ASSESS</div>
+  <h2 class="section-title reveal">Know Before<br/><span style="color:var(--cyan)">You're Breached.</span></h2>
+  <p class="cta-sub reveal">RAC-TesTing gives your developers the security intelligence they need — in the language they already speak.</p>
+  <div class="hero-btns reveal">
+    <a href="#pricing" class="btn-primary">START FREE SCAN</a>
+    <a href="#modules" class="btn-secondary">VIEW MODULES</a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">
+    <span class="rac">RAC</span><span style="color:var(--muted)">-</span><span class="test">TesT</span><span class="ing">ing</span>
+  </div>
+  <div class="footer-powered">
+    POWERED BY
+    <span class="rac-logo">THE ROYAL ACCENT CREATIONS</span>
+  </div>
+  <p class="footer-copy">© 2026 Royal Accent Creations · All rights reserved</p>
+</footer>
+
+<script>
+// ── CURSOR ──
+const cursor = document.getElementById('cursor');
+const dot = document.getElementById('cursor-dot');
+let mx = 0, my = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  dot.style.left = mx - 2 + 'px';
+  dot.style.top = my - 2 + 'px';
+  cursor.style.left = mx - 8 + 'px';
+  cursor.style.top = my - 8 + 'px';
+});
+document.querySelectorAll('a, button, .module-card, .price-card, .stat-item').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.transform = 'scale(2)';
+    cursor.style.borderColor = 'var(--magenta)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.transform = 'scale(1)';
+    cursor.style.borderColor = 'var(--cyan)';
+  });
+});
+
+// ── MATRIX ──
+const canvas = document.getElementById('matrix-canvas');
+const ctx = canvas.getContext('2d');
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホ';
+const col = 16;
+const cols = Math.floor(window.innerWidth / col);
+const drops = Array(cols).fill(1);
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(2,4,8,0.05)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#00ffe1';
+  ctx.font = col + 'px monospace';
+  drops.forEach((y, i) => {
+    const c = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(c, i * col, y * col);
+    if (y * col > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  });
+}
+setInterval(drawMatrix, 50);
+
+// ── REVEAL ON SCROLL ──
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 60);
+    }
+  });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── TYPING ANIMATION in terminal ──
+const lines = [
+  ['rac-testing', ' --target', ' app.yourcompany.com', ' --profile', ' fastapi'],
+];
+
+// ── COUNTER ANIMATION ──
+function animateCounter(el) {
+  const target = parseInt(el.dataset.count);
+  if (!target) return;
+  let current = 0;
+  const step = Math.ceil(target / 30);
+  const timer = setInterval(() => {
+    current = Math.min(current + step, target);
+    el.textContent = current;
+    if (current >= target) clearInterval(timer);
+  }, 40);
+}
+const statsObserver = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.querySelectorAll('[data-count]').forEach(animateCounter);
+      statsObserver.unobserve(e.target);
+    }
+  });
+});
+document.querySelectorAll('.stats-strip').forEach(el => statsObserver.observe(el));
+</script>
+</body>
+</html>
