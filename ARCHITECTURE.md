@@ -53,12 +53,30 @@ They split into two execution classes:
 > MIME-sniffing, Referrer-Policy, Permissions-Policy, COOP, version disclosure,
 > and cookie flags, then generates code-level fixes for the operator's stack.
 
+## Scan surfaces
+
+A target can be a website, an app/server, or source code. The engine meets each
+where it lives:
+
+| Surface | Where it runs | Endpoint / entry |
+|---|---|---|
+| **Hosted URL scan** | Browser → Vercel function probes the remote target | `scan/` (URL tab) → `api/scan-headers.js` |
+| **Source code audit** | Browser/CLI → Claude static analysis, nothing executed | `scan/` (Code tab) → `api/scan-code.js` |
+| **Local / internal scan** | Downloadable CLI probes `localhost`/internal **on the operator's machine**, uploads only findings | `cli/rac-scan.mjs` → `api/remediate.js` |
+
+The CLI exists because the hosted scanner deliberately **blocks** localhost and
+private ranges (SSRF guard). Local probing happens on the operator's box; the
+Claude API key never leaves the server — the CLI uploads findings, not secrets.
+`api/remediate.js` is the decoupled remediation endpoint any client-side scanner
+can call.
+
+## Decisions settled
+
+1. **Execution model:** all modules run on Vercel serverless for now (owner,
+   Dec 2026). A dedicated worker will be added only when a module needs >60s.
+2. **Config:** set `ANTHROPIC_API_KEY` in Vercel project env (server-side only).
+
 ## Open decisions (need the owner)
 
-1. **Execution model / hosting for invasive modules.** Vercel serverless caps
-   at ~60s and is stateless — fine for headers/TLS, tight for multi-step auth or
-   API fuzzing. Those may need a longer-running worker (Railway/Render) and a job
-   queue. Non-invasive modules stay on Vercel.
-2. **Config:** set `ANTHROPIC_API_KEY` in Vercel project env (server-side only).
-3. **Target verification mechanism** for invasive modules (DNS TXT vs well-known
-   file) — to be chosen before building module 01.
+1. **Target verification mechanism** for invasive modules (DNS TXT vs well-known
+   file) — to be chosen before building module 01 (Authentication).
