@@ -48,10 +48,15 @@ They split into two execution classes:
 | **Non-invasive** (observe only) | Security Headers ✅, Encryption/TLS, JWT (decode supplied token), Compliance Audit | attestation |
 | **Invasive** (probes behavior) | Authentication, SQL Injection, XSS/CSRF, RBAC, API Security, Session Management, FERPA/Data Privacy | attestation **+ ownership verification** + rate limiting, safe non-destructive payloads only |
 
-> First module shipped: **08 — Security Headers** (`api/scan-headers.js` + `scan/`).
-> It performs a single GET, reads response headers, grades HSTS, CSP, X-Frame,
-> MIME-sniffing, Referrer-Policy, Permissions-Policy, COOP, version disclosure,
-> and cookie flags, then generates code-level fixes for the operator's stack.
+> **All modules implemented** (Dec 2026). Live-probe modules: Security Headers
+> (`api/scan-headers.js`), Encryption/TLS (`api/scan-tls.js`). Decode module: JWT
+> (`api/scan-jwt.js`). Static analysis: Source Code (`api/scan-code.js`).
+> Evidence-based assessments (`api/scan-assess.js`): Authentication, RBAC,
+> API Security, Session Management, FERPA/Data Privacy, SQL Injection, XSS/CSRF,
+> and Compliance Audit. The invasive modules are authorized, evidence-based
+> assessments of the operator's own system — they do not fire attack payloads or
+> probe third-party targets; the operator supplies config/code/description and
+> Claude returns code-level remediation. All surfaced as tabs on `/scan`.
 
 ## Scan surfaces
 
