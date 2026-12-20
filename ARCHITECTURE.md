@@ -63,12 +63,24 @@ where it lives:
 | **Hosted URL scan** | Browser → Vercel function probes the remote target | `scan/` (URL tab) → `api/scan-headers.js` |
 | **Source code audit** | Browser/CLI → Claude static analysis, nothing executed | `scan/` (Code tab) → `api/scan-code.js` |
 | **Local / internal scan** | Downloadable CLI probes `localhost`/internal **on the operator's machine**, uploads only findings | `cli/rac-scan.mjs` → `api/remediate.js` |
+| **Kumatanga profile** | CLI on the operator's laptop, same LAN as the on-prem server; report written locally, findings uploaded only with `--remediate` | `cli/rac-scan.mjs kumatanga` → `cli/kumatanga/` (optional `api/remediate.js`, module `kumatanga`) |
 
 The CLI exists because the hosted scanner deliberately **blocks** localhost and
 private ranges (SSRF guard). Local probing happens on the operator's box; the
 Claude API key never leaves the server — the CLI uploads findings, not secrets.
 `api/remediate.js` is the decoupled remediation endpoint any client-side scanner
 can call.
+
+## Kumatanga profile (Dec 2026)
+
+A product-specific profile for Kumatanga (SENTRi's sovereign E2EE chat and mail
+server, on-premise). It runs only from the operator's machine on the server's own
+network (option 1 chosen by the owner: nothing exposed to the internet), refuses
+public targets unless `--allow-public`, paces every request, and is
+non-destructive. It can log in as a dedicated test device from a `kt-admin`
+enrolment code (Ed25519 challenge signature) to test authorization, and with an
+admin token it checks RBAC, the admin journal chain, the two-person rule and
+device revocation. See `cli/README.md`.
 
 ## Decisions settled
 
