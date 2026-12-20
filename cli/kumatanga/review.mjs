@@ -34,10 +34,10 @@ export const REVIEW = [
     live: 'tls/*, web/*',
   },
   {
-    id: 'SR-5', severity: 'MEDIUM', status: 'OPEN',
-    title: 'Envelope sender is not signed: a device can relay envelopes "from" another device',
-    detail: 'POST /v1/messages/relay (mesh hand-over) accepts an envelope for any known, non-revoked sender id, because envelope headers carry no sender signature. Content cannot be forged (Double Ratchet and MLS authenticate it, recipients drop it), but an insider device can put false "from" metadata into the compliance archive and call log, and fill other users\' queues.',
-    fix: 'Needs a protocol decision: sign the envelope header with the sender\'s device signing key (DSigK) and verify it in kt-core and on relays. Add it to the external audit list (threat model R9/R14).',
+    id: 'SR-5', severity: 'MEDIUM', status: 'FIXED',
+    title: 'Envelope sender was not signed: a device could relay envelopes "from" another device',
+    detail: 'POST /v1/messages/relay (mesh hand-over) accepted an envelope for any known, non-revoked sender id, because envelopes carried no sender signature. Content could not be forged, but an insider device could put false "from" metadata into the compliance archive and call log, and fill other users\' queues.',
+    fix: 'ADR 0025: every envelope is signed with the sender\'s device signing key; kt-core requires the signature on mesh relay and cross-site office forwarding, and mesh peers drop unsigned items. All apps must be updated with the server.',
   },
   {
     id: 'SR-6', severity: 'LOW', status: 'ACCEPTED',
