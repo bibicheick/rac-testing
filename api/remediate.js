@@ -7,11 +7,11 @@
 
 'use strict';
 
-const { finalizeScore, callClaude, headersRemediationPrompt, MODEL } = require('../lib/engine');
+const { finalizeScore, callClaude, headersRemediationPrompt, kumatangaRemediationPrompt, MODEL } = require('../lib/engine');
 
 module.exports.config = { maxDuration: 60 };
 
-const SUPPORTED = { 'security-headers': headersRemediationPrompt };
+const SUPPORTED = { 'security-headers': headersRemediationPrompt, kumatanga: kumatangaRemediationPrompt };
 
 module.exports = async function handler(req, res) {
   res.setHeader('content-type', 'application/json');

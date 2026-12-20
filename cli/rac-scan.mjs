@@ -13,6 +13,8 @@
 // Usage:
 //   node rac-scan.mjs url  http://localhost:3000 [--profile "Node / Express"] --authorize
 //   node rac-scan.mjs code ./src/app.js          [--language javascript]      --authorize
+//   node rac-scan.mjs kumatanga https://kumatanga.sentri.test --ca ac-privee.pem --authorize
+//   node rac-scan.mjs kumatanga-client --authorize
 //   Options: --api https://rac-testing.com   (or env RAC_API)
 //
 // Exit code is non-zero if the scan grade is D or F (handy for CI gates).
@@ -28,6 +30,8 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i];
     if (t === '--authorize') a.authorize = true;
+    else if (['--insecure', '--allow-public', '--remediate', '--help'].includes(t)) a[t.slice(2)] = true;
+    else if (t === '-h') a.help = true;
     else if (t.startsWith('--')) { a[t.slice(2)] = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true; }
     else a._.push(t);
   }
@@ -148,9 +152,16 @@ async function scanCode(args) {
 
 const args = parseArgs(process.argv.slice(2));
 const cmd = args._[0];
-if (!cmd || (cmd !== 'url' && cmd !== 'code')) {
-  console.log('RAC-TesTing local scanner\n\n  rac-scan url  <target-url> [--profile "..."] --authorize\n  rac-scan code <path>       [--language ...]  --authorize\n\n  --api <base-url>   override API (default https://rac-testing.com, or env RAC_API)');
+const KUMATANGA = cmd === 'kumatanga' || cmd === 'kumatanga-client';
+if (KUMATANGA && (args.help || args.h)) { const { HELP } = await import('./kumatanga/index.mjs'); console.log(HELP); process.exit(0); }
+if (!cmd || !['url', 'code', 'kumatanga', 'kumatanga-client'].includes(cmd)) {
+  console.log('RAC-TesTing local scanner\n\n  rac-scan url  <target-url> [--profile "..."] --authorize\n  rac-scan code <path>       [--language ...]  --authorize\n  rac-scan kumatanga <https://server> --ca <ca.pem> --authorize [...]   (rac-scan kumatanga --help)\n  rac-scan kumatanga-client --authorize                                (key storage on this PC)\n\n  --api <base-url>   override API (default https://rac-testing.com, or env RAC_API)');
   process.exit(cmd ? 2 : 0);
 }
 if (!args.authorize) { console.error(attestation); process.exit(2); }
-(cmd === 'url' ? scanUrl : scanCode)(args);
+if (KUMATANGA) {
+  const { runKumatanga } = await import('./kumatanga/index.mjs');
+  await runKumatanga(args, { clientOnly: cmd === 'kumatanga-client' });
+} else {
+  (cmd === 'url' ? scanUrl : scanCode)(args);
+}
