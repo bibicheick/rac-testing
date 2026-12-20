@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RAC-TesTing — Security Headers Scanner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --black:#020408;--deep:#05080f;--panel:#070d18;--border:#0d2035;
+  --cyan:#00ffe1;--cyan-faint:#00ffe115;--magenta:#ff2d78;--gold:#ffd060;
+  --white:#e8f4ff;--muted:#4a6a8a;--green:#00ff88;--orange:#ff8c00;
+  --font-mono:'Share Tech Mono',monospace;--font-display:'Orbitron',sans-serif;--font-body:'Rajdhani',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:var(--black);color:var(--white);font-family:var(--font-body);min-height:100vh;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,225,0.012) 2px,rgba(0,255,225,0.012) 4px);pointer-events:none;z-index:9999;}
+nav{position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:18px 40px;border-bottom:1px solid var(--border);backdrop-filter:blur(20px);background:rgba(2,4,8,0.85);}
+.nav-logo{font-family:var(--font-display);font-size:1rem;letter-spacing:0.15em;text-decoration:none;}
+.nav-logo .rac{color:var(--cyan);}.nav-logo .test{color:var(--magenta);}.nav-logo .ing{color:var(--gold);}
+.nav-back{font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);text-decoration:none;letter-spacing:0.1em;}
+.nav-back:hover{color:var(--cyan);}
+.wrap{max-width:900px;margin:0 auto;padding:48px 24px 80px;}
+.label{font-family:var(--font-mono);font-size:0.65rem;color:var(--cyan);letter-spacing:0.3em;text-transform:uppercase;margin-bottom:10px;}
+h1{font-family:var(--font-display);font-size:clamp(1.8rem,4vw,2.6rem);font-weight:700;line-height:1.1;margin-bottom:14px;}
+h1 .accent{color:var(--cyan);}
+.intro{color:var(--muted);font-size:1.02rem;font-weight:300;line-height:1.6;max-width:640px;margin-bottom:36px;}
+.card{background:var(--panel);border:1px solid var(--border);padding:32px;position:relative;}
+.card::before{content:attr(data-tag);position:absolute;top:-10px;left:22px;background:var(--black);padding:0 10px;font-family:var(--font-mono);font-size:0.6rem;letter-spacing:0.15em;color:var(--cyan);}
+.field{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.field label{font-family:var(--font-mono);font-size:0.65rem;letter-spacing:0.15em;color:var(--muted);text-transform:uppercase;}
+.field input[type=url],.field select{font-family:var(--font-mono);font-size:0.95rem;color:var(--white);background:var(--black);border:1px solid var(--border);padding:13px 14px;outline:none;width:100%;transition:border-color .2s,box-shadow .2s;}
+.field input[type=url]:focus,.field select:focus{border-color:var(--cyan);box-shadow:0 0 18px var(--cyan-faint);}
+.field input[aria-invalid=true]{border-color:var(--magenta);}
+.row{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;}
+.attest{display:flex;gap:12px;align-items:flex-start;background:rgba(255,45,120,0.05);border:1px solid #ff2d7840;padding:16px;margin-bottom:22px;}
+.attest input{margin-top:3px;width:16px;height:16px;accent-color:var(--cyan);flex-shrink:0;}
+.attest label{font-family:var(--font-body);font-size:0.9rem;color:var(--white);line-height:1.5;}
+.attest .em{color:var(--gold);}
+.btn{font-family:var(--font-mono);font-size:0.85rem;padding:15px 36px;background:var(--cyan);color:var(--black);border:none;cursor:pointer;letter-spacing:0.1em;font-weight:700;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);transition:all .2s;width:100%;}
+.btn:hover:not(:disabled){background:var(--white);box-shadow:0 0 30px var(--cyan-faint);}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+.status{font-family:var(--font-mono);font-size:0.78rem;letter-spacing:.06em;min-height:1.2em;margin-top:14px;color:var(--muted);}
+.status.err{color:var(--magenta);}.status.ok{color:var(--cyan);}
+/* results */
+#results{margin-top:40px;display:none;}
+.score-head{display:flex;align-items:center;gap:28px;border:1px solid var(--border);background:var(--deep);padding:26px 30px;margin-bottom:4px;flex-wrap:wrap;}
+.score-ring{font-family:var(--font-display);font-size:3rem;font-weight:900;line-height:1;}
+.score-meta{font-family:var(--font-mono);font-size:0.72rem;color:var(--muted);line-height:1.8;word-break:break-all;}
+.score-meta .t{color:var(--white);}
+.grade{font-family:var(--font-display);font-size:1.4rem;font-weight:900;padding:4px 16px;border:2px solid;}
+.counts{margin-left:auto;display:flex;gap:18px;font-family:var(--font-mono);font-size:0.7rem;}
+.counts div{text-align:center;}.counts .n{font-size:1.4rem;font-family:var(--font-display);display:block;}
+.findings{border:1px solid var(--border);border-top:none;}
+.finding{display:grid;grid-template-columns:76px 1fr;border-top:1px solid var(--border);padding:16px 20px;gap:16px;}
+.finding:first-child{border-top:none;}
+.sev{font-family:var(--font-mono);font-size:0.58rem;font-weight:700;letter-spacing:.1em;padding:3px 0;text-align:center;height:fit-content;border:1px solid;}
+.sev.CRITICAL{color:var(--magenta);border-color:#ff2d7860;background:#ff2d7815;}
+.sev.HIGH{color:var(--orange);border-color:#ff8c0060;background:#ff8c0015;}
+.sev.MEDIUM{color:var(--gold);border-color:#ffd06060;background:#ffd06015;}
+.sev.LOW{color:var(--cyan);border-color:#00ffe160;background:#00ffe112;}
+.sev.INFO{color:var(--green);border-color:#00ff8860;background:#00ff8812;}
+.f-title{font-family:var(--font-body);font-weight:700;font-size:1rem;color:var(--white);}
+.f-title .st{font-family:var(--font-mono);font-size:0.6rem;margin-left:8px;letter-spacing:.1em;}
+.f-title .st.PASS{color:var(--green);}.f-title .st.FAIL{color:var(--magenta);}.f-title .st.WARN{color:var(--gold);}
+.f-detail{font-family:var(--font-body);font-size:0.9rem;color:var(--muted);line-height:1.5;margin-top:4px;font-weight:300;}
+.f-value{font-family:var(--font-mono);font-size:0.68rem;color:#3a5a7a;margin-top:6px;word-break:break-all;}
+.remediation{margin-top:34px;border:1px solid var(--border);background:var(--panel);padding:6px 30px 30px;}
+.remediation h2{font-family:var(--font-display);font-size:1.1rem;color:var(--cyan);margin:28px 0 12px;letter-spacing:.05em;}
+.remediation h3{font-family:var(--font-body);font-size:1.05rem;font-weight:700;color:var(--white);margin:22px 0 8px;}
+.remediation p{color:#aecbe0;font-size:0.95rem;line-height:1.6;margin:8px 0;}
+.remediation ul{margin:8px 0 8px 22px;color:#aecbe0;font-size:0.95rem;line-height:1.6;}
+.remediation code:not(pre code){font-family:var(--font-mono);font-size:0.85em;color:var(--gold);background:#00ffe10d;padding:1px 5px;}
+.remediation pre{background:var(--black);border:1px solid var(--border);border-left:3px solid var(--cyan);padding:16px;overflow-x:auto;margin:10px 0;}
+.remediation pre code{font-family:var(--font-mono);font-size:0.8rem;color:var(--green);line-height:1.6;white-space:pre;}
+.engine-tag{font-family:var(--font-mono);font-size:0.62rem;color:var(--muted);letter-spacing:.1em;margin-top:18px;text-align:right;}
+.engine-tag .on{color:var(--cyan);}
+.spinner{display:inline-block;animation:blink 1s steps(2) infinite;}
+@keyframes blink{50%{opacity:.2;}}
+footer{border-top:1px solid var(--border);padding:34px 24px;text-align:center;font-family:var(--font-mono);font-size:0.62rem;color:var(--muted);letter-spacing:.12em;}
+footer .rac-logo{color:var(--gold);font-weight:700;}
+@media(max-width:640px){.row{grid-template-columns:1fr;}.counts{margin-left:0;width:100%;justify-content:space-between;}nav{padding:16px 20px;}}
+</style>
+</head>
+<body>
+<nav>
+  <a href="/" class="nav-logo"><span class="rac">RAC</span>-<span class="test">TesT</span><span class="ing">ing</span></a>
+  <a href="/" class="nav-back">← BACK TO SITE</a>
+</nav>
+
+<div class="wrap">
+  <div class="label">// SCANNER · MODULE 08</div>
+  <h1>Security Headers <span class="accent">Scanner</span></h1>
+  <p class="intro">Run a non-invasive scan of your target's HTTP security headers and get developer-grade, code-level fixes generated by Claude for your exact stack — not a list of alerts. One request, no payloads, no attacks.</p>
+
+  <form class="card" data-tag="// AUTHORIZED ASSESSMENT" id="scan-form" novalidate>
+    <div class="row">
+      <div class="field">
+        <label for="target">Target URL</label>
+        <input id="target" name="target" type="url" placeholder="https://app.yourcompany.com" autocomplete="url" required/>
+      </div>
+      <div class="field">
+        <label for="profile">Stack profile</label>
+        <select id="profile" name="profile">
+          <option>Generic / unknown</option>
+          <option>Nginx</option>
+          <option>Apache</option>
+          <option>Node / Express</option>
+          <option>Next.js / Vercel</option>
+          <option>Cloudflare</option>
+          <option>Django</option>
+          <option>Ruby on Rails</option>
+          <option>FastAPI</option>
+          <option>Caddy</option>
+          <option>IIS / ASP.NET</option>
+        </select>
+      </div>
+    </div>
+    <div class="attest">
+      <input id="authorized" name="authorized" type="checkbox"/>
+      <label for="authorized">I confirm I <span class="em">own this target or am explicitly authorized</span> to perform a security assessment against it. RAC-TesTing logs this attestation. Unauthorized scanning may be illegal.</label>
+    </div>
+    <button type="submit" class="btn" id="submit">▶ RUN SCAN</button>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </form>
+
+  <section id="results" aria-live="polite"></section>
+</div>
+
+<footer>
+  <div>POWERED BY <span class="rac-logo">THE ROYAL ACCENT CREATIONS</span></div>
+  <div style="margin-top:8px;">© 2026 Royal Accent Creations · All rights reserved</div>
+</footer>
+
+<script>
+const form = document.getElementById('scan-form');
+const statusEl = document.getElementById('status');
+const submitBtn = document.getElementById('submit');
+const resultsEl = document.getElementById('results');
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+function setStatus(msg,kind){statusEl.textContent=msg;statusEl.className='status'+(kind?' '+kind:'');}
+
+// Minimal, safe Markdown renderer (escapes first, then formats).
+function renderMarkdown(md){
+  const lines=String(md).replace(/\r\n/g,'\n').split('\n');
+  let html='',inCode=false,inList=false;
+  const closeList=()=>{if(inList){html+='</ul>';inList=false;}};
+  for(let raw of lines){
+    if(/^```/.test(raw)){
+      if(inCode){html+='</code></pre>';inCode=false;}
+      else{closeList();html+='<pre><code>';inCode=true;}
+      continue;
+    }
+    if(inCode){html+=esc(raw)+'\n';continue;}
+    let line=raw.trim();
+    if(line===''){closeList();continue;}
+    const inline=(t)=>esc(t).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+    let m;
+    if(m=line.match(/^###\s+(.*)/)){closeList();html+='<h3>'+inline(m[1])+'</h3>';}
+    else if(m=line.match(/^##\s+(.*)/)){closeList();html+='<h2>'+inline(m[1])+'</h2>';}
+    else if(m=line.match(/^#\s+(.*)/)){closeList();html+='<h2>'+inline(m[1])+'</h2>';}
+    else if(m=line.match(/^[-*]\s+(.*)/)){if(!inList){html+='<ul>';inList=true;}html+='<li>'+inline(m[1])+'</li>';}
+    else{closeList();html+='<p>'+inline(line)+'</p>';}
+  }
+  if(inCode)html+='</code></pre>';
+  closeList();
+  return html;
+}
+
+const gradeColor={A:'var(--green)',B:'var(--cyan)',C:'var(--gold)',D:'var(--orange)',F:'var(--magenta)'};
+
+function render(data){
+  const sevOrder={CRITICAL:0,HIGH:1,MEDIUM:2,LOW:3,INFO:4};
+  const findings=[...data.findings].sort((a,b)=>sevOrder[a.severity]-sevOrder[b.severity]);
+  const fails=findings.filter(f=>f.status==='FAIL').length;
+  const warns=findings.filter(f=>f.status==='WARN').length;
+  const pass=findings.filter(f=>f.status==='PASS').length;
+  const gc=gradeColor[data.grade]||'var(--muted)';
+
+  const head=
+    '<div class="score-head">'+
+      '<div class="score-ring" style="color:'+gc+'">'+data.score+'<span style="font-size:1rem;color:var(--muted)">/100</span></div>'+
+      '<div class="grade" style="color:'+gc+';border-color:'+gc+'">'+esc(data.grade)+'</div>'+
+      '<div class="score-meta">TARGET <span class="t">'+esc(data.finalUrl)+'</span><br/>PROFILE <span class="t">'+esc(data.profile)+'</span> · HTTP <span class="t">'+esc(data.httpStatus)+'</span><br/>'+esc(data.scannedAt)+'</div>'+
+      '<div class="counts">'+
+        '<div style="color:var(--magenta)"><span class="n">'+fails+'</span>FAIL</div>'+
+        '<div style="color:var(--gold)"><span class="n">'+warns+'</span>WARN</div>'+
+        '<div style="color:var(--green)"><span class="n">'+pass+'</span>PASS</div>'+
+      '</div>'+
+    '</div>';
+
+  const list='<div class="findings">'+findings.map(f=>
+    '<div class="finding">'+
+      '<div class="sev '+esc(f.severity)+'">'+esc(f.severity)+'</div>'+
+      '<div><div class="f-title">'+esc(f.title)+'<span class="st '+esc(f.status)+'">'+esc(f.status)+'</span></div>'+
+      '<div class="f-detail">'+esc(f.detail)+'</div>'+
+      (f.value?'<div class="f-value">'+esc(f.header)+': '+esc(f.value)+'</div>':'')+
+      '</div>'+
+    '</div>').join('')+'</div>';
+
+  const rem='<div class="remediation">'+renderMarkdown(data.remediation)+
+    '<div class="engine-tag">'+(data.engine?'AI REMEDIATION BY <span class="on">'+esc(data.engine)+'</span>':'AI remediation unavailable — deterministic findings shown')+'</div></div>';
+
+  resultsEl.innerHTML=head+list+rem;
+  resultsEl.style.display='block';
+}
+
+form.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const target=form.target.value.trim();
+  const authorized=form.authorized.checked;
+  const profile=form.profile.value;
+  form.target.removeAttribute('aria-invalid');
+
+  if(!target){form.target.setAttribute('aria-invalid','true');form.target.focus();return setStatus('> ERROR: enter a target URL','err');}
+  if(!authorized){return setStatus('> ERROR: you must confirm authorization to scan','err');}
+
+  submitBtn.disabled=true;
+  resultsEl.style.display='none';
+  setStatus('> connecting to target and analyzing headers','ok');
+  let dots=0;const anim=setInterval(()=>{dots=(dots+1)%4;setStatus('> scanning'+'.'.repeat(dots)+' Claude is generating remediation','ok');},500);
+
+  try{
+    const res=await fetch('/api/scan-headers',{
+      method:'POST',
+      headers:{'content-type':'application/json'},
+      body:JSON.stringify({target,authorized,profile}),
+    });
+    const data=await res.json();
+    clearInterval(anim);
+    if(!res.ok){return setStatus('> ERROR: '+(data.error||('HTTP '+res.status)),'err');}
+    setStatus('> scan complete · '+data.grade+' ('+data.score+'/100)','ok');
+    render(data);
+    resultsEl.scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){
+    clearInterval(anim);
+    setStatus('> ERROR: scan failed — '+err.message,'err');
+  }finally{
+    submitBtn.disabled=false;
+  }
+});
+</script>
+</body>
+</html>
